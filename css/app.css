@@ -189,6 +189,7 @@ input[type=range] { width: 100%; accent-color: var(--accent2); height: 32px; }
 [data-theme="espions"] .menu-item.danger { color: #ff8787; }
 .code-entry { align-self: center; }
 .home-foot { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.version { text-align: center; font-size: .8rem; opacity: .6; margin: -6px 0 0; }
 .ios-tip { text-align: center; font-size: .9rem; opacity: .85; }
 
 /* ---------- Listes de chasses ---------- */

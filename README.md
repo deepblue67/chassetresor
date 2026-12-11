@@ -71,9 +71,10 @@ Il n'y a pas d'étape de compilation : ce sont des fichiers statiques, en JavaSc
 
 ```
 index.html               page unique
-robots.txt               demande aux moteurs de recherche de ne pas référencer le site
+robots.txt               laisse les robots lire la balise noindex des pages
 manifest.webmanifest     installation en appli
 sw.js                    hors ligne (cache de l'appli et des tuiles de carte déjà vues)
+js/version.js            numéro de version, à augmenter à chaque mise en ligne
 css/app.css              tout le style
 js/app.js                routeur (#/...) et démarrage
 js/hunt.js               modèle d'une chasse : création, vérifications, récompenses, équipes, partage
@@ -93,13 +94,13 @@ icons/                   icônes de l'appli et image de partage
 
 **Ajouter une énigme** : complète `js/riddles.js`.
 **Ajouter un univers** : ajoute une entrée dans `js/themes.js`.
-**Après une modification**, change `VERSION` dans `sw.js` pour que les téléphones récupèrent la nouvelle version.
+**Après une modification**, augmente le numéro dans `js/version.js`. Les téléphones téléchargent alors la nouvelle version en entier, puis basculent d'un coup. Le numéro s'affiche en bas de l'accueil. Si un fichier est ajouté ou renommé, ajoute-le aussi à la liste `FILES` de `sw.js`.
 
 ## Référencement
 
-L'appli n'est pas faite pour apparaître dans les moteurs de recherche :
-- `robots.txt` demande aux robots de ne rien explorer ;
-- `index.html` et `404.html` portent la balise `<meta name="robots" content="noindex, nofollow">`.
+L'appli n'est pas faite pour apparaître dans les moteurs de recherche. `index.html` et `404.html` portent la balise `<meta name="robots" content="noindex, nofollow">`.
+
+Le fichier `robots.txt` laisse volontairement les robots visiter le site. S'il leur interdisait l'accès, ils ne liraient jamais cette balise. L'adresse pourrait alors quand même apparaître dans Google dès qu'un autre site fait un lien vers l'appli.
 
 Les aperçus de lien (WhatsApp, Messenger, mail) restent possibles : les balises Open Graph sont conservées.
 

@@ -1,4 +1,5 @@
 import { topbar } from '../ui.js';
+import { APP_VERSION, repairApp } from '../app.js';
 
 export default function help(app) {
   app.innerHTML = `
@@ -37,6 +38,8 @@ export default function help(app) {
           <li>📲 <b>Installer l'appli</b> : sur iPhone, Partager puis « Sur l'écran d'accueil ». Sur Android, menu ⋮ puis « Installer l'application ». Elle marche ensuite même sans réseau (sauf la carte).</li>
         </ul>
       </section>
-      <p class="muted center">Chasse au trésor, une appli de <a href="https://cdesmottes.fr" target="_blank" rel="noopener">cdesmottes.fr</a></p>
+      <p class="muted center">Chasse au trésor, version ${APP_VERSION}, une appli de <a href="https://cdesmottes.fr" target="_blank" rel="noopener">cdesmottes.fr</a></p>
+      <div class="row center"><button class="btn small" id="repair">🔄 Forcer la mise à jour de l'appli</button></div>
     </div>`;
+  app.querySelector('#repair').onclick = repairApp;
 }

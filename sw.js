@@ -1,13 +1,15 @@
 // Service worker : l'appli fonctionne hors ligne une fois ouverte.
-// Les fichiers de l'appli sont servis depuis le cache puis rafraîchis en arrière-plan.
-// Pense à changer VERSION quand tu ajoutes ou renommes un fichier.
-const VERSION = 'v1.2.1';
+// Chaque version est téléchargée EN ENTIER dans son propre cache, puis remplace l'ancienne d'un coup :
+// un téléphone ne mélange jamais des fichiers de deux versions.
+// Pour publier une mise à jour, augmente le numéro dans js/version.js.
+importScripts('js/version.js');
+const VERSION = 'v' + self.APP_VERSION;
 const APP_CACHE = 'chasse-app-' + VERSION;
 const TILE_CACHE = 'chasse-tuiles';
 const MAX_TILES = 600;
 
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  './', 'index.html', 'js/version.js', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/audio.js', 'js/diploma.js', 'js/fx.js', 'js/game.js', 'js/geo.js', 'js/hunt.js', 'js/library.js',
   'js/qr.js', 'js/radar.js', 'js/riddles.js', 'js/store.js', 'js/templates.js', 'js/themes.js', 'js/ui.js', 'js/util.js',
   'js/screens/editor.js', 'js/screens/game.js', 'js/screens/help.js', 'js/screens/home.js', 'js/screens/import.js',
@@ -23,7 +25,12 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(APP_CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' contourne le cache du navigateur : on récupère vraiment les fichiers neufs
+  e.waitUntil(
+    caches.open(APP_CACHE)
+      .then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -61,16 +68,11 @@ self.addEventListener('fetch', e => {
 
   if (url.origin !== location.origin) return;
 
-  // Fichiers de l'appli : cache d'abord, mise à jour en arrière-plan
-  e.respondWith(caches.open(APP_CACHE).then(async c => {
-    const key = req.mode === 'navigate' ? 'index.html' : req;
-    const hit = await c.match(key, { ignoreSearch: true });
-    const fresh = fetch(req).then(res => {
-      if (res.ok && req.mode !== 'navigate') c.put(req, res.clone());
-      if (res.ok && req.mode === 'navigate') c.put('index.html', res.clone());
-      return res;
-    }).catch(() => null);
-    if (hit) { e.waitUntil(fresh); return hit; }
-    return (await fresh) || new Response('Hors ligne', { status: 503 });
-  }));
+  // Fichiers de l'appli : toujours ceux de la version installée
+  e.respondWith((async () => {
+    const c = await caches.open(APP_CACHE);
+    const hit = await c.match(req.mode === 'navigate' ? 'index.html' : req, { ignoreSearch: true });
+    if (hit) return hit;
+    try { return await fetch(req); } catch { return new Response('Hors ligne', { status: 503 }); }
+  })());
 });

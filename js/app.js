@@ -46,7 +46,12 @@ async function route() {
     cleanup = await mod.default(app, params);
   } catch (e) {
     console.error(e);
-    app.innerHTML = `<div class="page"><div class="card"><h2>Oups, cet écran n'a pas pu s'ouvrir.</h2><p>${String(e.message || e)}</p><a class="btn primary" href="#/">Retour à l'accueil</a></div></div>`;
+    app.innerHTML = `<div class="page"><div class="card stack"><h2>Oups, cet écran n'a pas pu s'ouvrir.</h2>
+      <p>${String(e.message || e)}</p>
+      <p class="help">C'est souvent une mise à jour arrivée à moitié. « Mettre à jour l'appli » recharge la dernière version. Tes chasses et ta partie en cours sont conservées.</p>
+      <button class="btn primary" id="repair">🔄 Mettre à jour l'appli</button>
+      <a class="btn" href="#/">Retour à l'accueil</a></div></div>`;
+    app.querySelector('#repair').onclick = repairApp;
   }
 }
 
@@ -62,14 +67,31 @@ persist();
 route();
 
 // --- Appli installable et hors ligne ---
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+export const APP_VERSION = self.APP_VERSION || '?';
+
+// Recharge la dernière version : vide le cache de l'appli (pas les chasses, qui sont dans IndexedDB)
+export async function repairApp() {
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations?.() || [];
+    await Promise.all(regs.map(r => r.unregister()));
+    const keys = await caches?.keys?.() || [];
+    await Promise.all(keys.filter(k => k.startsWith('chasse-app-')).map(k => caches.delete(k)));
+  } catch { /* on recharge quand même */ }
+  location.reload();
+}
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // Une nouvelle version vient de prendre la main : on recharge pour ne pas mélanger deux versions
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
   navigator.serviceWorker.register('sw.js').then(reg => {
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      w?.addEventListener('statechange', () => {
-        if (w.state === 'installed' && navigator.serviceWorker.controller) toast('Nouvelle version prête : elle sera active au prochain lancement.');
-      });
-    });
+    // vérifie s'il y a une mise à jour à chaque retour sur l'appli
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
 }
 
