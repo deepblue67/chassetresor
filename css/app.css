@@ -22,7 +22,10 @@
 [data-theme="espions"] { color-scheme: dark; --field: #464a6e; }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+/* iPhone : pas de zoom au double tapotement sur ce qui se touche (le pincement reste possible) */
+body, a, button, input, label, select, textarea, [role="button"], [role="radio"] { touch-action: manipulation; }
+button, .btn, .chip, .tile, .slot, .wheel-btn, .choice, .hunt-card, .template-card, .riddle, .menu-item, .team-btn, .icon-btn, .mini-btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 body {
   margin: 0; min-height: 100dvh;
   font-family: var(--body); font-size: 17px; line-height: 1.5; color: var(--ink);

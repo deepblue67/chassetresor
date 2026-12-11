@@ -3,7 +3,7 @@
 // un téléphone ne mélange jamais des fichiers de deux versions.
 // ▶ POUR PUBLIER UNE MISE À JOUR : augmente ce numéro, puis pousse sw.js avec les fichiers modifiés.
 // C'est en voyant sw.js changer que les téléphones savent qu'une nouvelle version existe.
-const VERSION = '1.3.2';
+const VERSION = '1.3.3';
 const APP_CACHE = 'chasse-app-v' + VERSION;
 const TILE_CACHE = 'chasse-tuiles';
 const MAX_TILES = 600;
