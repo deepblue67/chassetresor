@@ -170,7 +170,7 @@ export function openScanner({ title = 'Scanne le QR code', accept, manual = true
           body: `<label class="field"><span>Le code est écrit sous le QR code</span><input id="mc" class="code-input" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ABCDE"></label>`,
           actions: [{ label: 'Annuler', value: null }, { label: 'Valider', primary: true, value: w => w.querySelector('#mc').value }],
         });
-        if (v) tryText(v.trim().toUpperCase());
+        if (v && v.trim()) tryText(v.replace(/[\s-]/g, '').toUpperCase());
       }
     });
 

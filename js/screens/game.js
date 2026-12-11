@@ -1,5 +1,5 @@
 // L'écran de jeu : de l'indice au trésor.
-import { loadGame, saveGame, clearGame, photosDb, settings, setSetting } from '../store.js';
+import { loadGame, saveGame, clearGame, photosDb, settings, setSetting, listHunts } from '../store.js';
 import { $, esc, nl2br, answerMatches, fmtDuration, pickImage, resizeImage, holdButton, dialog, confirmDialog, toast, sleep, shuffle } from '../util.js';
 import { theme, applyTheme } from '../themes.js';
 import { sfx, speak, stopSpeaking, canSpeak } from '../audio.js';
@@ -9,7 +9,7 @@ import { mountRadar } from '../radar.js';
 import { confetti } from '../fx.js';
 import { go } from '../app.js';
 import { empty } from '../ui.js';
-import { isAdult } from '../hunt.js';
+import { isAdult, parseStepCode } from '../hunt.js';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -23,6 +23,8 @@ export default async function gameScreen(app) {
   const th = theme(hunt.theme);
   const little = hunt.age === '4-6';
   applyTheme(hunt.theme);
+  // Chasses présentes sur ce téléphone : pour reconnaître un QR qui appartient à l'une d'elles
+  const localHunts = new Map((await listHunts().catch(() => [])).map(h => [h.id, h]));
 
   let clean = [];
   const onClean = f => clean.push(f);
@@ -130,7 +132,8 @@ export default async function gameScreen(app) {
       </section>
       ${geoTarget ? '<section class="card radar-card" id="radar"></section>' : ''}
       <div class="actions">
-        ${v === 'qr' || v === 'gpsqr' ? `<button class="btn big primary" id="scanBtn"><span class="btn-emoji">📷</span><span class="btn-text">Scanner le QR code</span></button>` : ''}
+        ${v === 'qr' || v === 'gpsqr' ? `<button class="btn big primary" id="scanBtn"><span class="btn-emoji">📷</span><span class="btn-text">Scanner le QR code</span></button>
+          <button class="btn small code-entry" id="codeBtn">⌨️ Taper le code écrit sous le QR</button>` : ''}
         ${v === 'aucune' ? `<button class="btn big primary" id="foundBtn"><span class="btn-emoji">🙌</span><span class="btn-text">On a trouvé !</span></button>` : ''}
         ${g.test && v !== 'aucune' ? `<button class="btn small test" id="simBtn">🧪 Simuler ${v === 'gps' ? 'l\'arrivée' : 'le scan'}</button>` : ''}
       </div>`;
@@ -162,9 +165,46 @@ export default async function gameScreen(app) {
       onClean(() => radar.stop());
     }
 
+    // Un QR d'une autre chasse enregistrée sur ce téléphone : on propose d'y passer
+    let otherHunt = null;
+    const accept = t => {
+      const r = checkScan(g, t);
+      if (r === true) return true;
+      const p = parseStepCode(t);
+      if (p?.huntId && p.huntId !== g.huntId && localHunts.has(p.huntId)) { otherHunt = localHunts.get(p.huntId); return true; }
+      return r;
+    };
+    const afterScan = async ok => {
+      if (!ok) return;
+      if (otherHunt) {
+        const h = otherHunt;
+        otherHunt = null;
+        const sw = await dialog({
+          title: 'Ce QR vient d\'une autre chasse',
+          body: `<p>Ce QR code appartient à la chasse <b>« ${esc(h.name)} »</b>.</p><p>La partie en cours est <b>« ${esc(hunt.name)} »</b>.</p>`,
+          actions: [
+            { label: `Lancer « ${h.name} »`, value: true, primary: true },
+            { label: 'Rester sur la partie en cours', value: false },
+          ],
+        });
+        if (sw) { clearGame(); go('depart/' + h.id); }
+        return;
+      }
+      onFound();
+    };
     $('#scanBtn', stage)?.addEventListener('click', async () => {
-      const ok = await openScanner({ title: `${th.words.step} ${n} : scanne le QR`, accept: t => checkScan(g, t) });
-      if (ok) onFound();
+      afterScan(await openScanner({ title: `${th.words.step} ${n} : scanne le QR`, accept }));
+    });
+    $('#codeBtn', stage)?.addEventListener('click', async () => {
+      const v = await dialog({
+        title: 'Code secret',
+        body: `<label class="field"><span>Le code est écrit sous le QR code</span><input id="mc" class="code-input" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ABCDE"></label>`,
+        actions: [{ label: 'Annuler', value: null }, { label: 'Valider', primary: true, value: w => w.querySelector('#mc').value }],
+      });
+      if (!v || !v.trim()) return;
+      const r = accept(v.replace(/[\s-]/g, '').toUpperCase());
+      if (r === true) { sfx.scan(); afterScan(true); }
+      else { sfx.wrong(); toast(r, 'bad'); }
     });
     $('#foundBtn', stage)?.addEventListener('click', onFound);
     $('#simBtn', stage)?.addEventListener('click', () => { if (v === 'gps') radar?.simulateArrive(); else onFound(); });
@@ -514,10 +554,24 @@ export default async function gameScreen(app) {
           <button class="menu-item" data-m="voice">${s.voice ? '🗣️ Lecture à voix haute activée' : '🤐 Lecture à voix haute coupée'}</button>
           <button class="menu-item hold" id="adultHold"><span class="hold-fill"></span><span class="hold-label">🔒 Espace organisateur (maintenir 1 s)</span></button>
         </div>`,
-      actions: [{ label: 'Fermer', value: null }],
+      actions: [
+        { label: '🔁 Recommencer à zéro', value: 'restart' },
+        { label: '🚪 Abandonner la partie', value: 'quit', danger: true },
+        { label: 'Fermer', value: null },
+      ],
       dismissable: true,
     });
-    if (r === 'adult') adultMenu();
+    if (r === 'restart') restartGame();
+    if (r === 'quit') quitGame();
+  }
+  async function restartGame() {
+    if (!await confirmDialog('Recommencer à zéro ?', 'La partie repart de la première étape. Le chrono et les indices sont remis à zéro.', 'Recommencer', true)) return;
+    Object.assign(g, { pos: 0, phase: 'intro', startedAt: null, finishedAt: null, hints: {}, locHints: {}, wrong: 0, collected: [], done: [], unlocked: false, celebrated: false });
+    saveGame(g); render();
+  }
+  async function quitGame() {
+    if (!await confirmDialog('Abandonner la partie ?', 'La progression de cette partie sera effacée. La chasse reste disponible pour rejouer.', 'Abandonner', true)) return;
+    clearGame(); go('');
   }
   document.addEventListener('click', menuClicks);
   function menuClicks(e) {
@@ -568,13 +622,8 @@ export default async function gameScreen(app) {
       dialog({ title: 'Réponse', body: `<p class="big-answer">${esc(ans)}</p>` });
     }
     if (r === 'code') dialog({ title: 'Solution', body: `<p class="big-answer">${esc(hunt.lock.value)}</p>` });
-    if (r === 'restart' && await confirmDialog('Recommencer ?', 'La partie repart de la première étape.', 'Recommencer', true)) {
-      Object.assign(g, { pos: 0, phase: 'intro', startedAt: null, finishedAt: null, hints: {}, locHints: {}, wrong: 0, collected: [], done: [], unlocked: false, celebrated: false });
-      saveGame(g); render();
-    }
-    if (r === 'quit' && await confirmDialog('Quitter la partie ?', 'La progression de cette partie sera effacée.', 'Quitter', true)) {
-      clearGame(); go('');
-    }
+    if (r === 'restart') restartGame();
+    if (r === 'quit') quitGame();
   }
 
   render();

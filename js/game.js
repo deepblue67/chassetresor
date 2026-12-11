@@ -58,7 +58,7 @@ export function checkScan(g, text) {
     if (String(text).includes('#/i/')) return 'C\'est le QR d\'une chasse entière, pas d\'une étape.';
     return 'Ce QR code ne fait pas partie de la chasse.';
   }
-  if (p.huntId && p.huntId !== g.huntId) return 'Ce QR code vient d\'une autre chasse !';
+  if (p.huntId && p.huntId !== g.huntId) return `Ce QR code vient d'une autre chasse que « ${g.hunt.name} », la partie en cours.`;
   const cur = currentStep(g);
   if (cur && cur.code === p.code) return true;
   const s = g.hunt.steps.find(x => x.code === p.code);

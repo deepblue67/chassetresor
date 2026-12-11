@@ -1,5 +1,6 @@
 import { loadGame } from '../store.js';
-import { esc } from '../util.js';
+import { esc, confirmDialog, toast } from '../util.js';
+import { clearGame } from '../store.js';
 import { toggleSound, sfx } from '../audio.js';
 import { settings } from '../store.js';
 import { canInstall, install, isStandalone } from '../app.js';
@@ -54,10 +55,13 @@ export default function home(app) {
 
       <div class="home-actions">
         ${ongoing ? `
+          <div class="resume-wrap">
           <a class="btn big resume" href="#/partie">
             <span class="btn-emoji">${theme(g.hunt.theme).emoji}</span>
             <span class="btn-text">Reprendre la partie<small>${esc(g.hunt.name)}, ${g.phase === 'final' ? 'le trésor !' : `étape ${Math.min(g.pos + 1, g.order.length)} sur ${g.order.length}`}</small></span>
-          </a>` : ''}
+          </a>
+          <button class="link" id="quit">Abandonner cette partie</button>
+          </div>` : ''}
         <a class="btn big primary" href="#/jouer"><span class="btn-emoji">🎯</span><span class="btn-text">Jouer<small>Scanner une chasse ou en lancer une</small></span></a>
         <a class="btn big" href="#/org"><span class="btn-emoji">🗺️</span><span class="btn-text">Organiser une chasse<small>Créer, imprimer les QR, partager</small></span></a>
       </div>
@@ -74,6 +78,13 @@ export default function home(app) {
     e.currentTarget.textContent = v ? '🔊' : '🔇';
     sfx.coin();
   };
+  app.querySelector('#quit')?.addEventListener('click', async () => {
+    const ok = await confirmDialog('Abandonner la partie ?', `La progression de « ${esc(g.hunt.name)} » sera effacée. La chasse elle-même reste disponible pour rejouer.`, 'Abandonner', true);
+    if (!ok) return;
+    clearGame();
+    toast('Partie abandonnée');
+    home(app);
+  });
   const inst = app.querySelector('#inst');
   const showInst = () => { inst.hidden = !canInstall(); };
   showInst();

@@ -1,6 +1,6 @@
 import { topbar, empty } from '../ui.js';
 import { getHunt } from '../store.js';
-import { esc, nl2br, confirmDialog, toast } from '../util.js';
+import { esc, nl2br, confirmDialog, dialog, toast } from '../util.js';
 import { theme, applyTheme, TEAM_COLORS } from '../themes.js';
 import { AGES, MODES, needsGps, needsQr, checkHunt, isAdult } from '../hunt.js';
 import { createGame, hasGame } from '../game.js';
@@ -109,8 +109,17 @@ export default async function start(app, { id, test }) {
       const ok = await confirmDialog('Une partie est en cours', `« ${esc(cur.hunt.name)} » n'est pas terminée. La remplacer par cette nouvelle partie ?`, 'Remplacer');
       if (!ok) return;
     } else if (cur && cur.huntId === hunt.id && cur.teamIdx === teamIdx && !isTest && cur.phase !== 'intro') {
-      const resume = await confirmDialog('Partie déjà commencée', 'Cette équipe a déjà commencé la chasse. Reprendre où elle en était ?', 'Reprendre');
-      if (resume) return go('partie');
+      const choice = await dialog({
+        title: 'Partie déjà commencée',
+        body: '<p>Cette équipe a déjà commencé cette chasse.</p>',
+        actions: [
+          { label: '▶ Reprendre où on en était', value: 'resume', primary: true },
+          { label: '🔁 Recommencer à zéro', value: 'restart' },
+          { label: 'Annuler', value: null },
+        ],
+      });
+      if (choice === 'resume') return go('partie');
+      if (choice !== 'restart') return;
     }
     const t = TEAM_COLORS[teamIdx];
     createGame(hunt, {
