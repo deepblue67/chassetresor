@@ -29,7 +29,7 @@ export default async function share(app, { id }) {
 
       <section class="card share-card">
         <h2 class="card-title">Sur les téléphones des équipes</h2>
-        <p>Ouvre l'appareil photo du téléphone d'une équipe et scanne ce QR code. La chasse s'ouvre et s'installe dessus.</p>
+        <p>Sur le téléphone des joueurs, dans l'appli : <b>Jouer, puis Scanner la chasse</b>, et scanne ce QR. La chasse s'installe avec les mêmes QR codes que ceux imprimés.</p><p class="help">Tu as préparé la chasse sur ton ordinateur ? C'est aussi comme ça qu'on l'installe sur ton téléphone. Une chasse recréée sur le téléphone aurait d'autres QR codes.</p>
         <div class="share-qr" id="qr"></div>
         <p class="help" id="qrNote"></p>
         ${hasPhotos ? toggle('photos', 'Inclure les photos indices', withPhotos, 'Le lien sera plus long : le QR code peut ne pas suffire, utilise alors le lien ou le fichier.') : ''}

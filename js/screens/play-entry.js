@@ -6,6 +6,7 @@ import { sanitize, parseStepCode, huntDates } from '../hunt.js';
 import { theme } from '../themes.js';
 import { instantiate } from '../templates.js';
 import { go } from '../app.js';
+import { foreignHuntDialog } from '../game.js';
 import { AGES } from '../hunt.js';
 
 export default async function playEntry(app) {
@@ -34,7 +35,7 @@ export default async function playEntry(app) {
     </div>`;
 
   app.querySelector('#scan').onclick = async () => {
-    let stepHunt = null;
+    let stepHunt = null, foreign = false;
     const text = await openScanner({
       title: 'Scanne la chasse',
       manual: false,
@@ -43,12 +44,14 @@ export default async function playEntry(app) {
         const p = parseStepCode(t);
         if (p?.huntId) {
           stepHunt = all.find(h => h.id === p.huntId);
-          return stepHunt ? true : 'Ce QR d\'indice vient d\'une chasse qui n\'est pas sur ce téléphone. Scanne d\'abord le QR de partage de l\'organisateur.';
+          if (!stepHunt) foreign = true;
+          return true;
         }
         return 'Ce QR code n\'est pas une chasse au trésor.';
       },
     });
     if (!text) return;
+    if (foreign) { foreignHuntDialog(null); return; }
     if (stepHunt) { toast(`Ce QR appartient à « ${stepHunt.name} »`); go('depart/' + stepHunt.id); return; }
     location.hash = '#/i/' + text.split('#/i/')[1];
   };

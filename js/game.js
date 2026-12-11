@@ -1,6 +1,7 @@
 // Logique d'une partie (indépendante de l'affichage).
 import { teamOrder, rewardMap, parseStepCode } from './hunt.js';
 import { loadGame, saveGame } from './store.js';
+import { dialog, esc } from './util.js';
 
 export function createGame(hunt, { teamIdx = 0, teamName = '', teamColor = null, test = false } = {}) {
   const g = {
@@ -87,4 +88,21 @@ export function stars(g) {
   const n = g.order.length || 1;
   const ratio = (totalHints(g) + g.wrong * 0.25) / n;
   return ratio <= 0.3 ? 3 : ratio <= 1 ? 2 : 1;
+}
+
+// QR d'une chasse absente de ce téléphone : le cas typique est une chasse préparée sur l'ordinateur
+export const FOREIGN_HELP = `
+  <p>Chaque chasse n'existe que sur l'appareil où elle a été créée, et ses QR codes ne marchent qu'avec elle.
+  Une chasse recréée ici, même avec le même nom, a d'autres QR codes.</p>
+  <p><b>Pour jouer ici une chasse préparée sur un autre appareil (ton ordinateur, par exemple) :</b></p>
+  <ol class="plain-ol">
+    <li>Sur l'ordinateur, ouvre la chasse et touche <b>« 📤 Lancer »</b>. Il figure aussi sur la <b>carte de départ</b> imprimée avec les QR codes.</li>
+    <li>Sur ce téléphone, dans l'appli : <b>Jouer, puis Scanner la chasse</b>, et scanne ce QR de partage.</li>
+  </ol>`;
+export function foreignHuntDialog(currentName) {
+  return dialog({
+    title: 'Cette chasse n\'est pas sur ce téléphone',
+    body: (currentName ? `<p>Ce QR code n'appartient pas à la partie en cours, « ${esc(currentName)} ».</p>` : '<p>Ce QR code appartient à une chasse qui n\'est pas installée sur ce téléphone.</p>') + FOREIGN_HELP,
+    actions: [{ label: 'Compris', value: true, primary: true }],
+  });
 }

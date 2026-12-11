@@ -4,6 +4,7 @@ import { rememberPendingScan } from '../game.js';
 import { go } from '../app.js';
 import { empty } from '../ui.js';
 import { esc } from '../util.js';
+import { FOREIGN_HELP } from '../game.js';
 
 export default async function scanLink(app, { hunt, code }) {
   const huntId = hunt.toUpperCase();
@@ -26,8 +27,8 @@ export default async function scanLink(app, { hunt, code }) {
   } else {
     text = ongoing
       ? `Ce QR code appartient à une chasse qui n'est pas sur ce téléphone. La partie en cours est « ${ongoing.hunt.name} ».`
-      : 'Pour l\'utiliser, il faut d\'abord ouvrir la chasse sur ce téléphone (en scannant le QR de partage de l\'organisateur).';
-    action = '<a class="btn primary" href="#/jouer">Jouer</a>';
+      : 'Ce QR code appartient à une chasse qui n\'est pas encore installée sur ce téléphone.';
+    action = `<div class="card help-box">${FOREIGN_HELP}</div><a class="btn primary" href="#/jouer">Jouer</a>`;
   }
   app.innerHTML = `<div class="page">${empty('🔎', 'Un indice de chasse au trésor !', text, action)}</div>`;
   app.querySelector('#switch')?.addEventListener('click', () => { clearGame(); go('depart/' + local.id); });

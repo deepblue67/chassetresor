@@ -3,7 +3,7 @@ import { loadGame, saveGame, clearGame, photosDb, settings, setSetting, listHunt
 import { $, esc, nl2br, answerMatches, fmtDuration, pickImage, resizeImage, holdButton, dialog, confirmDialog, toast, sleep, shuffle } from '../util.js';
 import { theme, applyTheme } from '../themes.js';
 import { sfx, speak, stopSpeaking, canSpeak } from '../audio.js';
-import { currentStep, stepNumber, setPhase, completeStep, nextStep, finish, checkScan, takePendingScan, totalHints, stars } from '../game.js';
+import { currentStep, stepNumber, setPhase, completeStep, nextStep, finish, checkScan, takePendingScan, totalHints, stars, foreignHuntDialog } from '../game.js';
 import { openScanner } from '../qr.js';
 import { mountRadar } from '../radar.js';
 import { confetti } from '../fx.js';
@@ -166,16 +166,21 @@ export default async function gameScreen(app) {
     }
 
     // Un QR d'une autre chasse enregistrée sur ce téléphone : on propose d'y passer
-    let otherHunt = null;
+    let otherHunt = null, foreign = false;
     const accept = t => {
       const r = checkScan(g, t);
       if (r === true) return true;
       const p = parseStepCode(t);
-      if (p?.huntId && p.huntId !== g.huntId && localHunts.has(p.huntId)) { otherHunt = localHunts.get(p.huntId); return true; }
+      if (p?.huntId && p.huntId !== g.huntId) {
+        if (localHunts.has(p.huntId)) otherHunt = localHunts.get(p.huntId);
+        else foreign = true;
+        return true;
+      }
       return r;
     };
     const afterScan = async ok => {
       if (!ok) return;
+      if (foreign) { foreign = false; sfx.wrong(); foreignHuntDialog(hunt.name); return; }
       if (otherHunt) {
         const h = otherHunt;
         otherHunt = null;
