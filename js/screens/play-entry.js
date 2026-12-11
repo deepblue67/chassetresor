@@ -2,20 +2,21 @@ import { topbar } from '../ui.js';
 import { listHunts, saveHunt } from '../store.js';
 import { esc, pickFile, toast } from '../util.js';
 import { openScanner } from '../qr.js';
-import { sanitize } from '../hunt.js';
+import { sanitize, parseStepCode, huntDates } from '../hunt.js';
 import { theme } from '../themes.js';
 import { instantiate } from '../templates.js';
 import { go } from '../app.js';
 import { AGES } from '../hunt.js';
 
 export default async function playEntry(app) {
-  const hunts = (await listHunts()).filter(h => !h.demo);
+  const all = (await listHunts()).filter(h => !h.demo);
+  const hunts = all.filter(h => h.steps.length);
 
   app.innerHTML = `
     ${topbar({ title: 'Jouer', back: '#/' })}
     <div class="page">
       <div class="stack">
-        <button class="btn big primary" id="scan"><span class="btn-emoji">📷</span><span class="btn-text">Scanner la chasse<small>Le QR code affiché sur le téléphone de l'organisateur</small></span></button>
+        <button class="btn big primary" id="scan"><span class="btn-emoji">📷</span><span class="btn-text">Scanner la chasse<small>Le QR de partage de l'organisateur, ou un QR d'indice imprimé</small></span></button>
         <button class="btn big" id="file"><span class="btn-emoji">📂</span><span class="btn-text">Ouvrir un fichier de chasse<small>Reçu par message ou par mail</small></span></button>
         <button class="btn big" id="demo"><span class="btn-emoji">✨</span><span class="btn-text">Essayer la démo<small>4 étapes, rien à cacher, 5 minutes</small></span></button>
       </div>
@@ -26,19 +27,30 @@ export default async function playEntry(app) {
           ${hunts.map(h => `
             <a class="hunt-card" href="#/depart/${h.id}" style="--tc:${theme(h.theme).colors.bg}">
               <span class="hunt-emoji">${theme(h.theme).emoji}</span>
-              <span class="hunt-info"><b>${esc(h.name)}</b><small>${h.steps.length} étape${h.steps.length > 1 ? 's' : ''}, ${AGES[h.age]}</small></span>
+              <span class="hunt-info"><b>${esc(h.name)}</b><small>${h.steps.length} étape${h.steps.length > 1 ? 's' : ''}, ${AGES[h.age]}</small>${huntDates(h) ? `<small>${esc(huntDates(h))}</small>` : ''}</span>
               <span class="hunt-go">▶</span>
             </a>`).join('')}
         </div>` : ''}
     </div>`;
 
   app.querySelector('#scan').onclick = async () => {
+    let stepHunt = null;
     const text = await openScanner({
       title: 'Scanne la chasse',
       manual: false,
-      accept: t => t.includes('#/i/') ? true : (/#\/q\//.test(t) ? 'C\'est le QR d\'une étape. Scanne d\'abord le QR de la chasse.' : 'Ce QR code n\'est pas une chasse au trésor.'),
+      accept: t => {
+        if (t.includes('#/i/')) return true;
+        const p = parseStepCode(t);
+        if (p?.huntId) {
+          stepHunt = all.find(h => h.id === p.huntId);
+          return stepHunt ? true : 'Ce QR d\'indice vient d\'une chasse qui n\'est pas sur ce téléphone. Scanne d\'abord le QR de partage de l\'organisateur.';
+        }
+        return 'Ce QR code n\'est pas une chasse au trésor.';
+      },
     });
-    if (text) location.hash = '#/i/' + text.split('#/i/')[1];
+    if (!text) return;
+    if (stepHunt) { toast(`Ce QR appartient à « ${stepHunt.name} »`); go('depart/' + stepHunt.id); return; }
+    location.hash = '#/i/' + text.split('#/i/')[1];
   };
 
   app.querySelector('#file').onclick = async () => {

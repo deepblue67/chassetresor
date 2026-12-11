@@ -1,6 +1,6 @@
 // Planche de QR codes à imprimer (ou enregistrer en PDF depuis le menu d'impression).
 import { topbar, toggle, empty } from '../ui.js';
-import { getHunt } from '../store.js';
+import { getHunt, saveHunt } from '../store.js';
 import { esc } from '../util.js';
 import { theme } from '../themes.js';
 import { qrSteps, stepQrText, rewardMap, VALIDATIONS } from '../hunt.js';
@@ -60,6 +60,6 @@ export default async function print(app, { id }) {
   app.querySelector('#optSheet').onchange = e => { opts.sheet = e.target.checked; draw(); };
   app.querySelector('#optHide').onchange = e => { opts.hide = e.target.checked; draw(); };
   app.querySelector('#optBig').onchange = e => { opts.big = e.target.checked; draw(); };
-  app.querySelector('#doPrint').onclick = () => window.print();
+  app.querySelector('#doPrint').onclick = () => { h.printedAt = Date.now(); saveHunt(h); window.print(); };
   draw();
 }

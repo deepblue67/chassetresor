@@ -5,6 +5,25 @@ export const AGES = { '4-6': '4-6 ans', '7-9': '7-9 ans', '8-11': '8-11 ans', '1
 export const HINT_DELAYS = { '4-6': [30, 60, 100], '7-9': [45, 90, 150], '8-11': [50, 100, 170], '10-12': [60, 120, 200], adultes: [90, 180, 300] };
 export const isAdult = h => h?.age === 'adultes';
 
+// « Le trésor » existe déjà ? -> « Le trésor (2) », « Le trésor (3) »…
+export function uniqueName(name, hunts) {
+  const base = String(name).replace(/ \(\d+\)$/, '');
+  const taken = new Set(hunts.map(h => h.name));
+  if (!taken.has(name)) return name;
+  let i = 2;
+  while (taken.has(`${base} (${i})`)) i++;
+  return `${base} (${i})`;
+}
+
+// Ce qui distingue deux exemplaires : quand ils ont été modifiés et imprimés
+export function huntDates(h) {
+  const d = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const parts = [];
+  if (h.printedAt) parts.push(`QR imprimés le ${d(h.printedAt)}`);
+  else if (h.updatedAt) parts.push(`modifiée le ${d(h.updatedAt)}`);
+  return parts.join(', ');
+}
+
 export const MODES = {
   qr: { label: 'QR codes', emoji: '📷', desc: 'Maison, jardin, salle : on scanne des QR codes cachés.' },
   gps: { label: 'GPS', emoji: '📍', desc: 'Parc, forêt, village : l\'étape se débloque en arrivant sur place.' },

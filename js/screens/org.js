@@ -3,7 +3,7 @@ import { topbar } from '../ui.js';
 import { listHunts, saveHunt, deleteHunt } from '../store.js';
 import { esc, dialog, confirmDialog, toast, pickFile } from '../util.js';
 import { theme } from '../themes.js';
-import { newHunt, reidentify, sanitize, AGES, MODES, checkHunt } from '../hunt.js';
+import { newHunt, reidentify, sanitize, AGES, MODES, checkHunt, uniqueName, huntDates } from '../hunt.js';
 import { templateList, instantiate } from '../templates.js';
 import { go } from '../app.js';
 
@@ -26,6 +26,7 @@ export default async function org(app) {
               <span class="hunt-emoji">${th.emoji}</span>
               <span class="hunt-info"><b>${esc(h.name)}</b>
                 <small>${MODES[h.mode].emoji} ${h.steps.length} étape${h.steps.length > 1 ? 's' : ''}, ${AGES[h.age]}${h.received ? ', reçue' : ''}</small>
+                ${huntDates(h) ? `<small>${esc(huntDates(h))}</small>` : ''}
                 ${errs ? `<small class="warn">⚠️ ${errs} point${errs > 1 ? 's' : ''} à compléter</small>` : '<small class="ok">✓ Prête à jouer</small>'}
               </span>
             </a>
@@ -84,7 +85,23 @@ export default async function org(app) {
       actions: [{ label: 'Annuler', value: false }, { label: 'Utiliser cette chasse', primary: true, value: true }],
     });
     if (!ok) return;
+    const mine = hunts.filter(x => x.fromTemplate === t.meta.id);
+    if (mine.length) {
+      const r = await dialog({
+        title: 'Tu as déjà cette chasse',
+        body: `<p>« ${esc(mine[0].name)} » est déjà dans tes chasses${mine.length > 1 ? ` (${mine.length} exemplaires)` : ''}.</p>
+          <p>Une nouvelle copie aurait <b>d'autres QR codes</b> : ceux déjà imprimés ne marcheraient pas avec elle.</p>`,
+        actions: [
+          { label: 'Ouvrir la mienne', value: 'open', primary: true },
+          { label: 'Créer une autre copie', value: 'new' },
+          { label: 'Annuler', value: null },
+        ],
+      });
+      if (r === 'open') return go('edit/' + mine[0].id);
+      if (r !== 'new') return;
+    }
     const h = instantiate(t.meta.id);
+    h.name = uniqueName(h.name, hunts);
     await saveHunt(h);
     toast('Chasse ajoutée à « Mes chasses »');
     go('edit/' + h.id);
@@ -110,7 +127,8 @@ export default async function org(app) {
     if (r === 'test') go(`depart/${h.id}/test`);
     if (r === 'dup') {
       const c = reidentify(h);
-      c.name = h.name + ' (copie)';
+      c.name = uniqueName(h.name, hunts);
+      delete c.printedAt;
       delete c.received;
       await saveHunt(c);
       toast('Copie créée. Attention : ses QR codes sont nouveaux.');
