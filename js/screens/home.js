@@ -3,7 +3,7 @@ import { esc, confirmDialog, toast } from '../util.js';
 import { clearGame } from '../store.js';
 import { toggleSound, sfx } from '../audio.js';
 import { settings } from '../store.js';
-import { canInstall, install, isStandalone, APP_VERSION } from '../app.js';
+import { canInstall, install, isStandalone, appVersion } from '../app.js';
 import { theme } from '../themes.js';
 
 export const CHEST_SVG = `
@@ -70,7 +70,7 @@ export default function home(app) {
         <a href="#/aide" class="link">Comment ça marche ?</a>
         <button class="link" id="inst" hidden>📲 Installer l'appli</button>
       </div>
-      <p class="version">Version ${esc(APP_VERSION)}</p>
+      <p class="version" id="ver">&nbsp;</p>
       ${!isStandalone() && isIos ? `<p class="ios-tip">Sur iPhone : touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b> pour installer l'appli.</p>` : ''}
     </div>`;
 
@@ -86,6 +86,7 @@ export default function home(app) {
     toast('Partie abandonnée');
     home(app);
   });
+  appVersion().then(v => { const el = app.querySelector('#ver'); if (el && v) el.textContent = 'Version ' + v; });
   const inst = app.querySelector('#inst');
   const showInst = () => { inst.hidden = !canInstall(); };
   showInst();

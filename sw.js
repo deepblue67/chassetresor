@@ -1,15 +1,15 @@
 // Service worker : l'appli fonctionne hors ligne une fois ouverte.
 // Chaque version est téléchargée EN ENTIER dans son propre cache, puis remplace l'ancienne d'un coup :
 // un téléphone ne mélange jamais des fichiers de deux versions.
-// Pour publier une mise à jour, augmente le numéro dans js/version.js.
-importScripts('js/version.js');
-const VERSION = 'v' + self.APP_VERSION;
-const APP_CACHE = 'chasse-app-' + VERSION;
+// ▶ POUR PUBLIER UNE MISE À JOUR : augmente ce numéro, puis pousse sw.js avec les fichiers modifiés.
+// C'est en voyant sw.js changer que les téléphones savent qu'une nouvelle version existe.
+const VERSION = '1.3.2';
+const APP_CACHE = 'chasse-app-v' + VERSION;
 const TILE_CACHE = 'chasse-tuiles';
 const MAX_TILES = 600;
 
 const FILES = [
-  './', 'index.html', 'js/version.js', 'manifest.webmanifest', 'css/app.css',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/audio.js', 'js/diploma.js', 'js/fx.js', 'js/game.js', 'js/geo.js', 'js/hunt.js', 'js/library.js',
   'js/qr.js', 'js/radar.js', 'js/riddles.js', 'js/store.js', 'js/templates.js', 'js/themes.js', 'js/ui.js', 'js/util.js',
   'js/screens/editor.js', 'js/screens/game.js', 'js/screens/help.js', 'js/screens/home.js', 'js/screens/import.js',
@@ -31,6 +31,11 @@ self.addEventListener('install', e => {
       .then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
+});
+
+// La page demande la version en service
+self.addEventListener('message', e => {
+  if (e.data === 'version') e.ports[0]?.postMessage(VERSION);
 });
 
 self.addEventListener('activate', e => {

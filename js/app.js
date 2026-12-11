@@ -67,7 +67,19 @@ persist();
 route();
 
 // --- Appli installable et hors ligne ---
-export const APP_VERSION = self.APP_VERSION || '?';
+// Version en service : demandée au service worker, sinon lue dans sw.js
+export function appVersion() {
+  const fromFile = () => fetch('sw.js', { cache: 'no-store' }).then(r => r.text())
+    .then(t => (t.match(/const VERSION = '([^']+)'/) || [])[1] || null).catch(() => null);
+  const sw = navigator.serviceWorker?.controller;
+  if (!sw) return fromFile();
+  return new Promise(resolve => {
+    const ch = new MessageChannel();
+    const t = setTimeout(() => fromFile().then(resolve), 1500);
+    ch.port1.onmessage = e => { clearTimeout(t); resolve(e.data); };
+    sw.postMessage('version', [ch.port2]);
+  });
+}
 
 // Recharge la dernière version : vide le cache de l'appli (pas les chasses, qui sont dans IndexedDB)
 export async function repairApp() {
@@ -89,7 +101,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     reloading = true;
     location.reload();
   });
-  navigator.serviceWorker.register('sw.js').then(reg => {
+  // updateViaCache: 'none' : la vérification des mises à jour ne passe jamais par le cache du navigateur
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     // vérifie s'il y a une mise à jour à chaque retour sur l'appli
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});

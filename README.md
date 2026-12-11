@@ -73,8 +73,7 @@ Il n'y a pas d'étape de compilation : ce sont des fichiers statiques, en JavaSc
 index.html               page unique
 robots.txt               laisse les robots lire la balise noindex des pages
 manifest.webmanifest     installation en appli
-sw.js                    hors ligne (cache de l'appli et des tuiles de carte déjà vues)
-js/version.js            numéro de version, à augmenter à chaque mise en ligne
+sw.js                    hors ligne et mises à jour ; contient le numéro de version
 css/app.css              tout le style
 js/app.js                routeur (#/...) et démarrage
 js/hunt.js               modèle d'une chasse : création, vérifications, récompenses, équipes, partage
@@ -94,7 +93,7 @@ icons/                   icônes de l'appli et image de partage
 
 **Ajouter une énigme** : complète `js/riddles.js`.
 **Ajouter un univers** : ajoute une entrée dans `js/themes.js`.
-**Après une modification**, augmente le numéro dans `js/version.js`. Les téléphones téléchargent alors la nouvelle version en entier, puis basculent d'un coup. Le numéro s'affiche en bas de l'accueil. Si un fichier est ajouté ou renommé, ajoute-le aussi à la liste `FILES` de `sw.js`.
+**Après une modification**, augmente `VERSION` en haut de `sw.js` et pousse `sw.js` avec les fichiers modifiés. C'est en voyant `sw.js` changer que les téléphones savent qu'une nouvelle version existe. Ils la téléchargent alors en entier, puis basculent d'un coup. Le numéro s'affiche en bas de l'accueil. Si un fichier est ajouté ou renommé, ajoute-le aussi à la liste `FILES` de `sw.js`.
 
 ## Référencement
 
