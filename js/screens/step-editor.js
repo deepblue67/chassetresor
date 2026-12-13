@@ -173,7 +173,7 @@ export default async function stepEditor(app, { id, sid }) {
       </div>`;
     if (c.type === 'texte' || c.type === 'nombre') {
       html += `<label class="field"><span>Bonne(s) réponse(s), séparées par des virgules</span><input id="cans" value="${esc((c.answers || []).join(', '))}" placeholder="${c.type === 'nombre' ? '24' : 'peigne, un peigne'}"></label>
-        <p class="help">Les majuscules, les accents et « le, la, un » ne comptent pas. Une petite faute de frappe est acceptée.</p>`;
+        <p class="help">Les majuscules, les accents, « le, la, un », le féminin et le pluriel ne comptent pas. Une petite faute de frappe est acceptée, et la réponse peut être dans une phrase courte (« dans le noir » pour « noir »).</p>`;
     }
     if (c.type === 'qcm') {
       html += `<div class="field"><span>Choix (coche la bonne réponse)</span>${[0, 1, 2, 3].map(i => `

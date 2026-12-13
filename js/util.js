@@ -34,15 +34,44 @@ export function normalize(s) {
     .replace(/\s+/g, ' ')
     .trim();
 }
+// Masculin, féminin, singulier, pluriel : « noir », « noire », « noirs », « noires » se valent
+function stem(w) {
+  if (w.length <= 3 || /^\d+$/.test(w)) return w;
+  return w.replace(/(s|x)$/, '').replace(/e$/, '');
+}
+// Deux mots égaux, à une faute de frappe près pour les mots de plus de 5 lettres
+const sameWord = (a, b) => a === b || (Math.max(a.length, b.length) >= 5 && levenshtein(a, b) <= 1);
+const MAX_EXTRA_WORDS = 3;
+const NEGATIONS = ['pas', 'non', 'jamais', 'aucun', 'aucune', 'rien'];
+
 export function answerMatches(given, answers) {
   const g = normalize(given);
   if (!g) return false;
+  // Une liste de propositions (« noir, blanc », « noir ou blanc ») ne compte que si elle est la réponse exacte
+  const isList = /[,;/]|\b(ou|et)\b/i.test(String(given));
+  const gw = g.split(' ').map(stem);
   return (answers || []).some(a => {
     const n = normalize(a);
     if (!n) return false;
     if (n === g) return true;
-    // une faute de frappe tolérée sur les mots de plus de 5 lettres
-    return n.length > 5 && levenshtein(n, g) <= 1;
+    // une faute de frappe sur une réponse de plus de 5 lettres
+    if (n.length > 5 && levenshtein(n, g) <= 1) return true;
+    // Réponse numérique : le seul nombre écrit doit être le bon (« il en reste 6 » passe, « 3 ou 6 » non)
+    if (/^\d+$/.test(n)) {
+      const nums = g.match(/\d+/g) || [];
+      return nums.length === 1 && nums[0] === n;
+    }
+    const aw = n.split(' ').map(stem);
+    // Même réponse au féminin, au pluriel, ou avec une faute de frappe
+    if (aw.length === gw.length && aw.every((w, i) => sameWord(w, gw[i]))) return true;
+    if (isList) return false;
+    // La réponse dans une phrase courte : « dans le noir », « c'est un peigne »…
+    if (gw.length - aw.length > MAX_EXTRA_WORDS) return false;
+    if (gw.some(w => NEGATIONS.includes(w)) && !aw.some(w => NEGATIONS.includes(w))) return false;
+    for (let i = 0; i + aw.length <= gw.length; i++) {
+      if (aw.every((w, k) => sameWord(w, gw[i + k]))) return true;
+    }
+    return false;
   });
 }
 function levenshtein(a, b) {
