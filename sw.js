@@ -3,19 +3,19 @@
 // un téléphone ne mélange jamais des fichiers de deux versions.
 // ▶ POUR PUBLIER UNE MISE À JOUR : augmente ce numéro, puis pousse sw.js avec les fichiers modifiés.
 // C'est en voyant sw.js changer que les téléphones savent qu'une nouvelle version existe.
-const VERSION = '1.3.4';
+const VERSION = '1.4.0';
 const APP_CACHE = 'chasse-app-v' + VERSION;
 const TILE_CACHE = 'chasse-tuiles';
 const MAX_TILES = 600;
 
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/audio.js', 'js/diploma.js', 'js/fx.js', 'js/game.js', 'js/geo.js', 'js/hunt.js', 'js/library.js',
+  'js/app.js', 'js/audio.js', 'js/pdf.js', 'js/diploma.js', 'js/fx.js', 'js/game.js', 'js/geo.js', 'js/hunt.js', 'js/library.js',
   'js/qr.js', 'js/radar.js', 'js/riddles.js', 'js/store.js', 'js/templates.js', 'js/themes.js', 'js/ui.js', 'js/util.js',
   'js/screens/editor.js', 'js/screens/game.js', 'js/screens/help.js', 'js/screens/home.js', 'js/screens/import.js',
   'js/screens/map-editor.js', 'js/screens/org.js', 'js/screens/play-entry.js', 'js/screens/print.js',
   'js/screens/scan-link.js', 'js/screens/share.js', 'js/screens/start.js', 'js/screens/step-editor.js',
-  'vendor/qrcode.js', 'vendor/jsQR.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
+  'vendor/qrcode.js', 'vendor/jsQR.js', 'vendor/jspdf.umd.min.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
   'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
   'vendor/fonts/fredoka-latin-500-normal.woff2', 'vendor/fonts/fredoka-latin-600-normal.woff2', 'vendor/fonts/fredoka-latin-700-normal.woff2',

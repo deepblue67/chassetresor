@@ -3,6 +3,18 @@ import { esc, toast } from './util.js';
 import { sfx } from './audio.js';
 
 // --- Génération ---
+// Grille du QR code (pour le dessiner ailleurs que dans la page, par exemple dans un PDF)
+export function qrMatrix(text, ecc = 'M') {
+  try {
+    const qr = window.qrcode(0, ecc);
+    qr.addData(text);
+    qr.make();
+    return { n: qr.getModuleCount(), dark: (r, c) => qr.isDark(r, c) };
+  } catch {
+    return null;
+  }
+}
+
 export function qrSvg(text, { ecc = 'M', margin = 2, color = '#000' } = {}) {
   let qr;
   try {

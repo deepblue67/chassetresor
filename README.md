@@ -83,11 +83,12 @@ js/qr.js                 génération et lecture des QR codes
 js/geo.js                GPS, position moyenne, boussole
 js/audio.js              sons synthétisés et lecture à voix haute
 js/diploma.js            diplôme dessiné sur canvas
+js/pdf.js                PDF des QR codes (fiche, carte de départ, cartes à découper)
 js/themes.js             les sept univers
 js/riddles.js            bibliothèque d'énigmes
 js/templates.js          chasses toutes prêtes
 js/screens/*.js          un fichier par écran
-vendor/                  Leaflet, jsQR, qrcode-generator, polices Fredoka et Nunito
+vendor/                  Leaflet, jsQR, qrcode-generator, jsPDF, polices Fredoka et Nunito
 icons/                   icônes de l'appli et image de partage
 ```
 
@@ -118,6 +119,7 @@ Les aperçus de lien (WhatsApp, Messenger, mail) restent possibles : les balises
 
 - Cartes : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), affichées avec [Leaflet](https://leafletjs.com) (BSD-2).
 - Lecture des QR codes : [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
+- Création du PDF des QR codes : [jsPDF](https://github.com/parallax/jsPDF) (MIT).
 - Génération des QR codes : [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). « QR Code » est une marque déposée de DENSO WAVE.
 - Polices : [Fredoka](https://fonts.google.com/specimen/Fredoka) et [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License).
 
